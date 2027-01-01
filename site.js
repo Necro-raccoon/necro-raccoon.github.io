@@ -1,0 +1,82 @@
+// Сайт українізаторів: зразок перекладу на першому екрані, пошук у каталозі, відбір новин, лічильник завантажень.
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  for (const box of $$('.screen')) {
+    const data = JSON.parse($('script', box).textContent), say = $('.say', box), out = $('output', box),
+      pic = $('.pic', box), name = $('.name', box), next = $('.next', box);
+    let i = 0, ua = true;
+    const draw = () => {
+      const d = data[i];
+      say.textContent = ua ? d.ua : d.en; say.lang = ua ? 'uk' : 'en'; out.textContent = ua ? 'Українська' : 'English';
+      if (pic && d.pic) { pic.src = d.pic; pic.alt = d.game; }
+      if (name) { name.textContent = d.game; if (d.url) name.href = d.url; }
+    };
+    for (const b of $$('.pick button', box)) b.onclick = () => { ua = !ua; draw(); };
+    if (next) next.onclick = () => { i = (i + 1) % data.length; ua = true; draw(); };
+  }
+
+  const grid = $('#games');
+  if (grid) {
+    const q = $('#q'), g = $('#genre'), s = $('#sort'), none = $('#none'), all = $$('li', grid), more = $('#more');
+    let few = innerWidth < 700 ? 10 : 18;   // решта — за кнопкою, щоб новини й оновлення не тікали вниз
+    const norm = t => t.toLowerCase().replace(/[’'ʼ`:.,\-–—&]/g, ' ').replace(/\s+/g, ' ').trim();
+    const uk = 'йцукенгшщзхїфівапролджєячсмитьбю', en = "qwertyuiop[]asdfghjkl;'zxcvbnm,.";
+    const swap = t => [...t].map(c => { const k = uk.indexOf(c); return k < 0 ? c : en[k]; }).join('');
+    const go = () => {
+      const t = norm(q.value), w = swap(q.value.toLowerCase().trim());
+      let n = 0;
+      for (const li of all) {
+        const hay = li.dataset.find, ok = (!t || t.split(' ').every(x => hay.includes(x)) || hay.includes(w)) &&
+          (!g.value || li.dataset.genre === g.value);
+        li.hidden = !ok; n += ok;
+      }
+      none.hidden = n > 0;
+      const cut = few && n > few + 2 && !t && !g.value;
+      const key = { new: l => l.dataset.date, name: l => l.dataset.name }[s.value];
+      grid.append(...[...all].sort((a, b) => s.value === 'name' ? key(a).localeCompare(key(b), 'uk') : key(b).localeCompare(key(a))));
+      if (cut) $$('li', grid).slice(few).forEach(li => li.hidden = true);
+      more.hidden = !cut; more.textContent = `Показати всі ігри: ${all.length}`;
+    };
+    more.onclick = () => { const next = $$('li', grid)[few]; few = 0; go(); $('a', next).focus({ preventScroll: true }); };
+    go();
+    q.oninput = g.onchange = s.onchange = go;
+  }
+
+  const byGame = $('#bygame');
+  if (byGame) byGame.onchange = () => { for (const li of $$('[data-game]')) li.hidden = !!byGame.value && li.dataset.game !== byGame.value; };
+
+  const bug = $('#bug');   // копіюємо готовий текст: у канал чи групу Telegram його сам не підставить
+  if (bug) bug.onclick = () => {
+    const say = ok => { $('#bugsaid').textContent = ok ? 'Заготовку тексту скопійовано: вставте її в повідомлення.' : 'Назвіть гру, версію перекладу й місце в грі.'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(bug.dataset.text).then(() => say(true), () => say(false)); else say(false);
+  };
+
+  const shots = $$('.shots a');   // скріншот на весь екран: стрілки, свайп, Esc
+  if (shots.length && window.HTMLDialogElement) {
+    const box = document.createElement('dialog'); box.className = 'box'; box.setAttribute('aria-label', 'Скріншот');
+    box.innerHTML = '<img alt=""><div class="foot"><button type="button" aria-label="Попередній">‹</button><p></p><button type="button" aria-label="Наступний">›</button><button type="button">Закрити</button></div>';
+    $('main').append(box);
+    const [prev, next, shut] = $$('button', box), pic = $('img', box); let k = 0, x0 = null;
+    const show = i => {
+      k = (i + shots.length) % shots.length;
+      const a = shots[k], cap = $('figcaption', a.parentNode);
+      pic.src = $('img', a).src; pic.alt = $('img', a).alt;
+      $('p', box).textContent = (shots.length > 1 ? `${k + 1} з ${shots.length}` : '') + (cap ? (shots.length > 1 ? '. ' : '') + cap.textContent : '');
+    };
+    prev.hidden = next.hidden = shots.length < 2;
+    shots.forEach((a, i) => a.onclick = e => { e.preventDefault(); show(i); box.showModal(); });
+    prev.onclick = () => show(k - 1); next.onclick = () => show(k + 1); shut.onclick = () => box.close();
+    box.onclick = e => { if (e.target === box) box.close(); };
+    box.onkeydown = e => { if (e.key === 'ArrowLeft') show(k - 1); if (e.key === 'ArrowRight') show(k + 1); };
+    pic.onpointerdown = e => { x0 = e.isPrimary ? e.clientX : null; };
+    pic.onpointerup = e => { const d = x0 === null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(d) > 50 && shots.length > 1 && (window.visualViewport?.scale ?? 1) < 1.05) show(k + (d < 0 ? 1 : -1)); };
+    pic.draggable = false;
+  }
+
+  const dl = $('[data-release]');   // скільки разів завантажили архів (відкриті дані GitHub)
+  if (dl) fetch(`https://api.github.com/repos/${dl.dataset.repo}/releases/tags/${dl.dataset.release}`)
+    .then(r => r.ok ? r.json() : null)
+    .then(r => { const n = r?.assets?.reduce((a, x) => a + x.download_count, 0); if (n > 9) $('#count').textContent = `Завантажень цієї версії: ${n.toLocaleString('uk')}`; })
+    .catch(() => {});
+})();

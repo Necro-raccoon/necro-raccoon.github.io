@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://necro-raccoon.github.io/sitemap.xml
