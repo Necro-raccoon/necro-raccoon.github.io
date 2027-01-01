@@ -5,18 +5,22 @@
   for (const box of $$('.screen')) {
     const data = JSON.parse($('script', box).textContent), say = $('.say', box), out = $('output', box),
       pic = $('.pic', box), name = $('.name', box), next = $('.next', box);
-    let i = 0, ua = true;
+    let i = 0, j = 0, ua = true;
     const draw = () => {
       const d = data[i];
-      say.textContent = ua ? d.ua : d.en; say.lang = ua ? 'uk' : 'en'; out.textContent = ua ? 'Українська' : 'English';
+      say.textContent = d.q[j][ua ? 1 : 0]; say.lang = ua ? 'uk' : 'en'; out.textContent = ua ? 'Українська' : 'English';
       if (pic && d.pic) { pic.src = d.pic; pic.alt = d.game; }
       if (name) { name.textContent = d.game; if (d.url) name.href = d.url; }
     };
     for (const b of $$('.pick button', box)) b.onclick = () => { ua = !ua; draw(); };
-    let bag = [];   // «Інша гра» — випадкова, але без повторів, доки не покаже всі
+    const bags = {}, seen = { 0: 0 };   // випадкове без повторів, доки не покаже все: і ігри, і цитати кожної гри
+    const pick = (key, n, now) => {
+      if (!bags[key]?.length) bags[key] = [...Array(n).keys()].filter(k => k !== now);
+      return bags[key].splice(Math.floor(Math.random() * bags[key].length), 1)[0] ?? 0;
+    };
     if (next) next.onclick = () => {
-      if (!bag.length) bag = data.map((_, k) => k).filter(k => k !== i);
-      i = bag.splice(Math.floor(Math.random() * bag.length), 1)[0] ?? i; ua = true; draw();
+      if (data.length > 1) i = pick('game', data.length, i);
+      j = seen[i] = pick(i, data[i].q.length, seen[i]); ua = true; draw();
     };
   }
 

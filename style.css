@@ -55,6 +55,7 @@ p{margin:0 0 1em;max-width:68ch}a{color:var(--link)}img{display:block;max-width:
 .screen{position:relative;border:5px solid var(--ink);background:var(--ink);color:#fff}
 .hero .screen{box-shadow:9px 9px 0 #1a1216}
 .screen .pic{aspect-ratio:16/9;width:100%;height:auto;object-fit:cover;background:var(--night)}
+.screen{container-type:inline-size}
 .screen .say{min-height:104px;padding:14px 22px 12px;display:flex;flex-direction:column;justify-content:center;text-align:center;font:600 clamp(18px,1.8vw,22px)/1.3 "Fixel Text",sans-serif;color:var(--cream)}
 .screen .say[lang=en]{color:#c6b9cb}
 .opts{display:flex;flex-wrap:wrap;border-top:2px solid #4a3f4e;align-items:stretch}
@@ -65,7 +66,12 @@ p{margin:0 0 1em;max-width:68ch}a{color:var(--link)}img{display:block;max-width:
 .pick button:focus-visible{outline:3px solid var(--amber)}.pick button:hover{background:#4a3f4e}
 .pick output{min-width:7.2em;text-align:center;font:700 17px/1 Fixel,sans-serif}
 .next{all:unset;cursor:pointer;border-left:2px solid #4a3f4e;font:700 15px/1 Fixel,sans-serif;color:var(--amber)}
-.opts .next{display:flex;align-items:center;padding:0 18px}.next:hover{background:#4a3f4e}.next:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+.opts .next{display:flex;align-items:center;padding:0 18px}
+.opts.one{flex-wrap:nowrap}.opts.one .pick{flex:1;border-left:0}.opts.one .pick output{flex:1;min-width:0}.opts.one .next{justify-content:center;white-space:nowrap}
+@container (max-width:545px){.opts .name{flex-basis:100%;min-height:46px;border-bottom:2px solid #4a3f4e}.pick{border-left:0;flex:1}.pick output{flex:1;min-width:0}}
+@container (max-width:345px){.opts:not(.one) .pick{flex:1 1 150px}.opts .pick{gap:0;padding:0}.pick button{width:36px}.pick output{font-size:15px}.opts .next{padding:0 12px}}
+@container (max-width:360px){.opts.one{flex-wrap:wrap}.opts.one>*,.opts.one .pick{flex:1 0 100%}.opts.one .next{border-left:0;border-top:2px solid #4a3f4e;min-height:48px;padding:0}}
+.next:hover{background:#4a3f4e}.next:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
 
 /* списки */
 .rows{list-style:none;margin:0;padding:0;border-top:4px solid var(--tone)}
@@ -161,7 +167,7 @@ footer nav{display:grid;gap:2px;margin-left:auto}footer nav a{padding:6px 0}
   .sun{padding-bottom:58px;background-position:66% 20%}.sun::after{height:58px}
   .cap{padding:20px 18px 22px;border-width:4px;box-shadow:6px 6px 0 #1a1216}.hero .screen,.game .cover{border-width:4px;box-shadow:6px 6px 0 #1a1216}
   .hero h1{font-size:clamp(34px,10.5vw,46px)}.hero p{font-size:17px;margin:12px 0 18px}.acts .btn{flex:1 1 auto}.hero .acts .btn:not(.main){display:none}
-  .screen .say{min-height:112px;padding:12px 14px}.pick{border-left:0;padding:0 4px;flex:1}.pick output{flex:1;min-width:0}
+  .screen .say{min-height:112px;padding:12px 14px}.pick{border-left:0;flex:1}.pick output{flex:1;min-width:0}
   .opts .name{flex-basis:100%;min-height:46px;border-bottom:2px solid #4a3f4e}
   .rows li{grid-template-columns:minmax(0,1fr) auto}.rows time{order:2;font-size:15px}.rows p{grid-column:1/-1;order:3}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.grid h3{font-size:17px}
