@@ -45,8 +45,9 @@
       const whole = !t && !g.value;
       cols = width(); few = cols * (cols < 3 ? 5 : Math.max(3, Math.round(18 / cols)));   // завжди цілі ряди
       const cut = !open && n > few && whole;
-      const key = { new: l => l.dataset.date, name: l => l.dataset.name }[s.value];
-      grid.append(...[...all].sort((a, b) => s.value === 'name' ? key(a).localeCompare(key(b), 'uk') : key(b).localeCompare(key(a))));
+      const { name, date } = { name: (a, b) => a.dataset.name.localeCompare(b.dataset.name, 'uk'), date: (a, b) => b.dataset.date.localeCompare(a.dataset.date) };
+      const by = { new: date, name, rate: (a, b) => b.dataset.rate - a.dataset.rate || name(a, b), dl: (a, b) => b.dataset.dl - a.dataset.dl || name(a, b) }[s.value] || date;
+      grid.append(...[...all].sort(by));
       if (fill) grid.append(fill);
       if (cut) $$('li', grid).slice(few).forEach(li => li.hidden = true);
       if (fill) {   // повний список рідко ділиться на ряди без остачі: кінець останнього займає плитка
@@ -94,8 +95,13 @@
   }
 
   const dl = $('[data-release]');   // скільки разів завантажили архів (відкриті дані GitHub)
-  if (dl) fetch(`https://api.github.com/repos/${dl.dataset.repo}/releases/tags/${dl.dataset.release}`)
+  const own = dl && 'old' in dl.dataset;   // гра має своє сховище: рахуємо всі версії, разом із файлами, яких уже немає
+  const times = n => n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'рази' : n % 10 === 1 && n % 100 !== 11 ? 'раз' : 'разів';
+  if (dl) fetch(`https://api.github.com/repos/${dl.dataset.repo}/releases` + (own ? '?per_page=100' : `/tags/${dl.dataset.release}`))
     .then(r => r.ok ? r.json() : null)
-    .then(r => { const n = r?.assets?.reduce((a, x) => a + x.download_count, 0); if (n > 9) $('#count').textContent = `Завантажень цієї версії: ${n.toLocaleString('uk')}`; })
+    .then(r => {
+      const n = r && [].concat(r).flatMap(x => x.assets).reduce((a, x) => a + x.download_count, own ? +dl.dataset.old : 0);
+      if (n > 9) $('#count').textContent = `Переклад завантажили ${n.toLocaleString('uk')} ${times(n)}.`;
+    })
     .catch(() => {});
 })();
