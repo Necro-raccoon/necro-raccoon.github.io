@@ -13,13 +13,19 @@
       if (name) { name.textContent = d.game; if (d.url) name.href = d.url; }
     };
     for (const b of $$('.pick button', box)) b.onclick = () => { ua = !ua; draw(); };
-    if (next) next.onclick = () => { i = (i + 1) % data.length; ua = true; draw(); };
+    let bag = [];   // «Інша гра» — випадкова, але без повторів, доки не покаже всі
+    if (next) next.onclick = () => {
+      if (!bag.length) bag = data.map((_, k) => k).filter(k => k !== i);
+      i = bag.splice(Math.floor(Math.random() * bag.length), 1)[0] ?? i; ua = true; draw();
+    };
   }
 
   const grid = $('#games');
   if (grid) {
-    const q = $('#q'), g = $('#genre'), s = $('#sort'), none = $('#none'), all = $$('li', grid), more = $('#more');
-    let few = innerWidth < 700 ? 10 : 18;   // решта — за кнопкою, щоб новини й оновлення не тікали вниз
+    const q = $('#q'), g = $('#genre'), s = $('#sort'), none = $('#none'), fill = $('.fill', grid),
+      all = $$('li', grid).filter(li => li !== fill), more = $('#more');
+    let open = false, few = 0, cols = 0;   // решта ігор — за кнопкою, щоб новини й оновлення не тікали вниз
+    const width = () => getComputedStyle(grid).gridTemplateColumns.split(' ').length;
     const norm = t => t.toLowerCase().replace(/[’'ʼ`:.,\-–—&]/g, ' ').replace(/\s+/g, ' ').trim();
     const uk = 'йцукенгшщзхїфівапролджєячсмитьбю', en = "qwertyuiop[]asdfghjkl;'zxcvbnm,.";
     const swap = t => [...t].map(c => { const k = uk.indexOf(c); return k < 0 ? c : en[k]; }).join('');
@@ -32,15 +38,24 @@
         li.hidden = !ok; n += ok;
       }
       none.hidden = n > 0;
-      const cut = few && n > few + 2 && !t && !g.value;
+      const whole = !t && !g.value;
+      cols = width(); few = cols * (cols < 3 ? 5 : Math.max(3, Math.round(18 / cols)));   // завжди цілі ряди
+      const cut = !open && n > few && whole;
       const key = { new: l => l.dataset.date, name: l => l.dataset.name }[s.value];
       grid.append(...[...all].sort((a, b) => s.value === 'name' ? key(a).localeCompare(key(b), 'uk') : key(b).localeCompare(key(a))));
+      if (fill) grid.append(fill);
       if (cut) $$('li', grid).slice(few).forEach(li => li.hidden = true);
+      if (fill) {   // повний список рідко ділиться на ряди без остачі: кінець останнього займає плитка
+        const left = (cols - n % cols) % cols;
+        fill.hidden = cut || !whole || !left;
+        if (!fill.hidden) { fill.style.gridColumn = `span ${left}`; fill.classList.toggle('slim', left < 2); fill.style.height = $('li:not([hidden]) .cover', grid).offsetHeight + 'px'; }
+      }
       more.hidden = !cut; more.textContent = `Показати всі ігри: ${all.length}`;
     };
-    more.onclick = () => { const next = $$('li', grid)[few]; few = 0; go(); $('a', next).focus({ preventScroll: true }); };
+    more.onclick = () => { const next = $$('li', grid)[few]; open = true; go(); $('a', next).focus({ preventScroll: true }); };
     go();
     q.oninput = g.onchange = s.onchange = go;
+    addEventListener('resize', () => { if (width() !== cols || fill && !fill.hidden) go(); });
   }
 
   const byGame = $('#bygame');
