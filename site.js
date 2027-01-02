@@ -49,8 +49,9 @@
       const whole = !t && !g.value;
       cols = width(); few = cols * (cols < 3 ? 5 : Math.max(3, Math.round(18 / cols)));   // завжди цілі ряди
       const cut = !open && n > few && whole;
-      const { name, date } = { name: (a, b) => a.dataset.name.localeCompare(b.dataset.name, 'uk'), date: (a, b) => b.dataset.date.localeCompare(a.dataset.date) };
-      const by = { new: date, name, rate: (a, b) => b.dataset.rate - a.dataset.rate || name(a, b), dl: (a, b) => b.dataset.dl - a.dataset.dl || name(a, b) }[s.value] || date;
+      const { name, upd } = { name: (a, b) => a.dataset.name.localeCompare(b.dataset.name, 'uk'), upd: (a, b) => b.dataset.upd.localeCompare(a.dataset.upd) };
+      const date = (a, b) => b.dataset.date.localeCompare(a.dataset.date) || upd(a, b);   // нові — за датою виходу перекладу, а не останньої правки
+      const by = { new: date, upd, name, rate: (a, b) => b.dataset.rate - a.dataset.rate || name(a, b), dl: (a, b) => b.dataset.dl - a.dataset.dl || name(a, b) }[s.value] || date;
       grid.append(...[...all].sort(by));
       if (fill) grid.append(fill);
       if (cut) $$('li', grid).slice(few).forEach(li => li.hidden = true);
